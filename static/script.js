@@ -125,71 +125,92 @@ function initReveal() {
 }
 
 /* ------------------------------------------------------------------ *
- * Hero background: faint drifting chessboard, dependency-free WebGL.
- * Decorative only: no interaction, no layout work, static frame when
- * the user prefers reduced motion, halted when off-screen or hidden.
+ * Chessboard field: dependency-free WebGL, one instance per canvas.
+ *
+ * Markup:  <canvas class="grid-canvas" data-grid aria-hidden="true"></canvas>
+ * Options via data attributes (all optional):
+ *   data-tone="dark|light"   square ink (dark = black on light section)
+ *   data-cell="96"           square size in CSS px
+ *   data-speed="1"           drift multiplier
+ *   data-alpha="0.05"        peak contrast of the squares
+ *
+ * Decorative only: no interaction, no layout work, static frame when the
+ * user prefers reduced motion, halted when off-screen or hidden.
  * ------------------------------------------------------------------ */
 function initGridBackground() {
-    const canvas = document.querySelector('.hero__grid-canvas');
-    if (!canvas) return;
+    const canvases = document.querySelectorAll('canvas[data-grid]');
+    if (canvases.length === 0) return;
 
-    const gl = canvas.getContext('webgl', {
-        alpha: false,
-        antialias: false,
-        powerPreference: 'low-power',
-    });
-    if (!gl) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const instances = [];
 
     const vertexSrc = `
         attribute vec2 a_pos;
         void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }
     `;
 
-    // Checkerboard with two faint tones, hairline seams, a slow diagonal
-    // drift and a soft light sweep. All contrast stays under ~4% so the
-    // type keeps its editorial authority.
+    // Two faint checker tones plus hairline seams. Motion is threefold:
+    // a slow diagonal drift, a soft light sweep crossing the board, and a
+    // per-square "breathing" wave so individual cells gently brighten in
+    // sequence - like a position being played out. Contrast stays under
+    // ~6% so the type keeps its editorial authority.
     const fragmentSrc = `
         precision mediump float;
         uniform vec2 u_res;
         uniform float u_time;
+        uniform float u_cell;
+        uniform float u_speed;
+        uniform float u_alpha;
+        uniform float u_tone;
+
+        float hash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
 
         void main() {
             vec2 px = gl_FragCoord.xy;
+            float cell = u_cell;
 
-            // Cell size scales gently with the viewport.
-            float cell = max(72.0, min(u_res.x, u_res.y) * 0.11);
+            // Slow diagonal drift (one cell every ~18s at speed 1).
+            vec2 drift = vec2(u_time * 5.4, u_time * 3.6) * u_speed;
+            vec2 pos = (px + drift) / cell;
+            vec2 id = floor(pos);
+            float checker = mod(id.x + id.y, 2.0);
 
-            // Very slow diagonal drift (one cell every ~48s).
-            vec2 drift = vec2(u_time * 2.1, u_time * 1.4);
-            vec2 cellId = floor((px + drift) / cell);
-            float checker = mod(cellId.x + cellId.y, 2.0);
+            // Per-square breathing: each cell pulses on its own phase, so
+            // the board ripples rather than blinking as one.
+            float phase = hash(id) * 6.2831;
+            float breathe = 0.5 + 0.5 * sin(u_time * 0.55 * u_speed + phase);
+            float ripple = 0.5 + 0.5 * sin((id.x + id.y) * 0.6 - u_time * 0.7 * u_speed);
 
-            vec3 paper = vec3(0.961, 0.961, 0.953);  // #F5F5F3
-            vec3 toneA = vec3(0.945, 0.945, 0.937);
-            vec3 toneB = vec3(0.976, 0.976, 0.969);
-            vec3 color = mix(toneA, toneB, checker);
+            float strength = checker * mix(0.45, 1.0, breathe * ripple);
+
+            // Base tone: alternate squares, then a broad light sweep.
+            vec3 light = vec3(1.0, 1.0, 1.0);
+            vec3 dark = vec3(0.039, 0.039, 0.039);
+            vec3 ink = mix(light, dark, u_tone);
+
+            float a = u_alpha * (0.35 + 0.65 * strength);
+
+            vec2 uv = px / u_res;
+            float sweep = sin((uv.x + uv.y) * 3.1415 - u_time * 0.35 * u_speed);
+            a *= 0.75 + 0.25 * sweep;
 
             // Hairline seams between squares.
-            vec2 inCell = fract((px + drift) / cell);
-            float seam = 1.0 - smoothstep(0.0, 1.5, min(inCell.x, inCell.y) * cell);
-            color = mix(color, paper, seam * 0.5);
+            vec2 inCell = fract(pos);
+            float seam = 1.0 - smoothstep(0.0, 1.4, min(inCell.x, inCell.y) * cell);
+            a = mix(a, a * 0.25, seam);
 
-            // Soft diagonal light sweep, one pass every ~14s.
-            float sweep = sin((px.x + px.y) * 0.0016 - u_time * 0.45);
-            color += sweep * 0.006;
+            // Fade toward the edges so it never competes with content.
+            float edge = smoothstep(0.0, 0.4, uv.x) * smoothstep(1.0, 0.6, uv.x)
+                       * smoothstep(0.0, 0.35, uv.y) * smoothstep(1.0, 0.68, uv.y);
+            a *= 0.3 + 0.7 * edge;
 
-            // Fade the board out toward the edges so it never competes
-            // with the headline or the portrait.
-            vec2 uv = gl_FragCoord.xy / u_res;
-            float edge = smoothstep(0.0, 0.42, uv.x) * smoothstep(1.0, 0.62, uv.x)
-                       * smoothstep(0.0, 0.38, uv.y) * smoothstep(1.0, 0.7, uv.y);
-            color = mix(paper, color, 0.35 + 0.65 * edge);
-
-            gl_FragColor = vec4(color, 1.0);
+            gl_FragColor = vec4(ink, clamp(a, 0.0, 1.0));
         }
     `;
 
-    function compile(type, src) {
+    function compile(gl, type, src) {
         const shader = gl.createShader(type);
         gl.shaderSource(shader, src);
         gl.compileShader(shader);
@@ -200,96 +221,135 @@ function initGridBackground() {
         return shader;
     }
 
-    const vs = compile(gl.VERTEX_SHADER, vertexSrc);
-    const fs = compile(gl.FRAGMENT_SHADER, fragmentSrc);
-    if (!vs || !fs) return;
+    function create(canvas) {
+        const gl = canvas.getContext('webgl', {
+            alpha: true,
+            premultipliedAlpha: false,
+            antialias: false,
+            powerPreference: 'low-power',
+        });
+        if (!gl) return null;
 
-    const program = gl.createProgram();
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-    gl.useProgram(program);
+        const vs = compile(gl, gl.VERTEX_SHADER, vertexSrc);
+        const fs = compile(gl, gl.FRAGMENT_SHADER, fragmentSrc);
+        if (!vs || !fs) return null;
 
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(
-        gl.ARRAY_BUFFER,
-        new Float32Array([-1, -1, 3, -1, -1, 3]),
-        gl.STATIC_DRAW
-    );
-    const pos = gl.getAttribLocation(program, 'a_pos');
-    gl.enableVertexAttribArray(pos);
-    gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+        const program = gl.createProgram();
+        gl.attachShader(program, vs);
+        gl.attachShader(program, fs);
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+        gl.useProgram(program);
 
-    const uRes = gl.getUniformLocation(program, 'u_res');
-    const uTime = gl.getUniformLocation(program, 'u_time');
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        const pos = gl.getAttribLocation(program, 'a_pos');
+        gl.enableVertexAttribArray(pos);
+        gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
 
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let frame = 0;
-    let running = false;
-    let start = 0;
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-    function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        const width = Math.round(canvas.clientWidth * dpr);
-        const height = Math.round(canvas.clientHeight * dpr);
-        if (width === canvas.width && height === canvas.height) return;
-        canvas.width = width;
-        canvas.height = height;
-        gl.viewport(0, 0, width, height);
+        return {
+            canvas,
+            gl,
+            uRes: gl.getUniformLocation(program, 'u_res'),
+            uTime: gl.getUniformLocation(program, 'u_time'),
+            uCell: gl.getUniformLocation(program, 'u_cell'),
+            uSpeed: gl.getUniformLocation(program, 'u_speed'),
+            uAlpha: gl.getUniformLocation(program, 'u_alpha'),
+            uTone: gl.getUniformLocation(program, 'u_tone'),
+            cell: parseFloat(canvas.dataset.cell) || 96,
+            speed: parseFloat(canvas.dataset.speed) || 1,
+            alpha: parseFloat(canvas.dataset.alpha) || 0.055,
+            tone: canvas.dataset.tone === 'light' ? 0 : 1,
+            visible: true,
+        };
     }
 
-    function draw(time) {
-        resize();
-        gl.uniform2f(uRes, canvas.width, canvas.height);
-        gl.uniform1f(uTime, (time - start) / 1000);
+    function resize(inst) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const width = Math.round(inst.canvas.clientWidth * dpr);
+        const height = Math.round(inst.canvas.clientHeight * dpr);
+        if (width === inst.canvas.width && height === inst.canvas.height) return;
+        inst.canvas.width = width;
+        inst.canvas.height = height;
+        inst.gl.viewport(0, 0, width, height);
+    }
+
+    function draw(inst, seconds) {
+        resize(inst);
+        const gl = inst.gl;
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.uniform2f(inst.uRes, inst.canvas.width, inst.canvas.height);
+        gl.uniform1f(inst.uTime, seconds);
+        gl.uniform1f(inst.uCell, inst.cell * Math.min(window.devicePixelRatio || 1, 1.5));
+        gl.uniform1f(inst.uSpeed, inst.speed);
+        gl.uniform1f(inst.uAlpha, inst.alpha);
+        gl.uniform1f(inst.uTone, inst.tone);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
-    function loop(time) {
-        draw(time);
-        frame = requestAnimationFrame(loop);
-    }
+    canvases.forEach((canvas) => {
+        const inst = create(canvas);
+        if (!inst) return;
+        instances.push(inst);
+        canvas.classList.add('is-ready');
+    });
+    if (instances.length === 0) return;
 
-    function play() {
-        if (running || reduceMotion.matches) return;
-        running = true;
-        start = performance.now() - (performance.now() - start);
-        frame = requestAnimationFrame(loop);
-    }
+    let frame = 0;
+    let running = false;
+    let base = performance.now();
+    let elapsed = 0;
 
-    function pause() {
-        running = false;
-        cancelAnimationFrame(frame);
+    function loop(now) {
+        const seconds = elapsed + (now - base) / 1000;
+        instances.forEach((inst) => {
+            if (inst.visible) draw(inst, seconds);
+        });
+        frame = requestAnimationFrame(loop);
     }
 
     function sync() {
-        if (reduceMotion.matches || document.hidden || !visible) {
-            pause();
-            draw(performance.now()); // keep a single static frame
-        } else {
-            play();
+        const animate = !reduceMotion.matches && !document.hidden &&
+            instances.some((inst) => inst.visible);
+
+        if (animate && !running) {
+            running = true;
+            base = performance.now();
+            frame = requestAnimationFrame(loop);
+        } else if (!animate && running) {
+            running = false;
+            elapsed += (performance.now() - base) / 1000;
+            cancelAnimationFrame(frame);
+            instances.forEach((inst) => draw(inst, 0));
         }
     }
 
-    let visible = true;
     if ('IntersectionObserver' in window) {
-        new IntersectionObserver(
+        const observer = new IntersectionObserver(
             (entries) => {
-                visible = entries[0].isIntersecting;
+                entries.forEach((entry) => {
+                    const inst = instances.find((i) => i.canvas === entry.target);
+                    if (inst) inst.visible = entry.isIntersecting;
+                });
                 sync();
             },
-            { threshold: 0 }
-        ).observe(canvas);
+            { rootMargin: '80px' }
+        );
+        instances.forEach((inst) => observer.observe(inst.canvas));
     }
 
     document.addEventListener('visibilitychange', sync);
     if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', sync);
-    window.addEventListener('resize', () => draw(performance.now()), { passive: true });
+    window.addEventListener('resize', () => {
+        instances.forEach((inst) => draw(inst, 0));
+    }, { passive: true });
 
-    draw(performance.now());
-    canvas.classList.add('is-ready');
+    instances.forEach((inst) => draw(inst, 0));
     sync();
 }
 
