@@ -1,389 +1,389 @@
 /**
- * @file Main JavaScript for the Dynamic Portfolio Template.
- * @description This script handles all frontend interactivity, including animations,
- * navigation, and communication with the Flask backend API.
- *
- * @version 2.0.0
- * @author Brian Roy Mathew (Template Creator)
+ * @file Main JavaScript for Brian Roy Mathew's personal platform.
+ * @description Deliberately small: navigation, scroll state, progressive
+ *              reveal, and two data integrations (writing archive, visit
+ *              logging). No dependencies, no animation framework.
  */
 
-// ===================================================================================
-// I. INITIALIZATION
-// ===================================================================================
-
-/**
- * Main execution block. This function runs once the entire HTML document has been
- * loaded and parsed. It's the entry point for all our JavaScript functions.
- */
-document.addEventListener('DOMContentLoaded', function() {
-    // UI Initializers
-    handlePreloader();
-    initMobileMenu();
-    initSmoothScrolling();
-    initScrollAnimations();
-    initCardInteractions();
-    initLucideIcons();
-    initHoverPreviews();
-    initPhotoCarousel();
-    handleNavScroll();
-    initCommunityModal();
-
-    // API Interaction Initializers
-    loadCreativeWorks(); // Fetches data for the /creatives page.
-    trackPageVisit();    // Logs a visit on every page load.
+document.addEventListener('DOMContentLoaded', function () {
+    initNavigation();
+    initHeaderState();
+    initActiveSection();
+    initReveal();
+    initGridBackground();
+    initArchive();
+    initCreativeList();
+    trackPageVisit();
+    setYear();
 });
 
+/* ------------------------------------------------------------------ *
+ * Navigation
+ * ------------------------------------------------------------------ */
+function initNavigation() {
+    const toggle = document.getElementById('navToggle');
+    const nav = document.getElementById('primaryNav');
+    if (!toggle || !nav) return;
 
-// ===================================================================================
-// II. UI & ANIMATION FUNCTIONS
-// ===================================================================================
-
-/**
- * Manages the preloader display and fade-out effect.
- * Ensures the preloader is visible for a minimum duration to avoid flashing.
- */
-function handlePreloader() {
-    const preloader = document.querySelector('.preloader');
-    if (!preloader) return;
-
-    const minDisplayTime = 1500; // 1.5 seconds
-    const startTime = Date.now();
-
-    const hidePreloader = () => {
-        const elapsedTime = Date.now() - startTime;
-        const remainingTime = Math.max(0, minDisplayTime - elapsedTime);
-
-        setTimeout(() => {
-            preloader.classList.add('fade-out');
-            // Remove the preloader from the DOM after the transition ends for performance.
-            preloader.addEventListener('transitionend', () => preloader.remove());
-        }, remainingTime);
+    const setOpen = (open) => {
+        toggle.setAttribute('aria-expanded', String(open));
+        nav.classList.toggle('is-open', open);
+        document.body.classList.toggle('nav-open', open);
+        const label = toggle.querySelector('.nav-toggle__label');
+        if (label) label.textContent = open ? 'Close' : 'Menu';
     };
 
-    // Hide preloader when the window is fully loaded.
-    window.addEventListener('load', hidePreloader);
-
-    // Fallback: Force hide after 4 seconds in case of loading issues.
-    setTimeout(hidePreloader, 4000);
-}
-
-/**
- * Initializes the mobile navigation menu (hamburger menu).
- * Handles toggling the menu, closing it on link click, and closing it on outside click.
- */
-function initMobileMenu() {
-    const menuToggle = document.querySelector('.mobile-menu-toggle');
-    const navLinks = document.querySelector('.nav-links');
-    if (!menuToggle || !navLinks) return;
-
-    // Toggle menu on button click.
-    menuToggle.addEventListener('click', () => {
-        menuToggle.classList.toggle('active');
-        navLinks.classList.toggle('active');
+    toggle.addEventListener('click', () => {
+        setOpen(toggle.getAttribute('aria-expanded') !== 'true');
     });
 
-    // Close menu when a navigation link is clicked.
-    navLinks.querySelectorAll('.nav-link').forEach(link => {
-        link.addEventListener('click', () => {
-            menuToggle.classList.remove('active');
-            navLinks.classList.remove('active');
-        });
+    nav.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => setOpen(false));
     });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') setOpen(false);
+    });
+
+    // Close the overlay if the viewport grows past the mobile breakpoint.
+    const desktop = window.matchMedia('(min-width: 1081px)');
+    const onChange = (event) => { if (event.matches) setOpen(false); };
+    if (desktop.addEventListener) desktop.addEventListener('change', onChange);
 }
 
-/**
- * Implements smooth scrolling for on-page anchor links (e.g., href="#about").
- */
-function initSmoothScrolling() {
-    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-        anchor.addEventListener('click', function(e) {
-            e.preventDefault();
-            const targetId = this.getAttribute('href');
-            const targetElement = document.querySelector(targetId);
+/* ------------------------------------------------------------------ *
+ * Header hairline once the page is scrolled
+ * ------------------------------------------------------------------ */
+function initHeaderState() {
+    const header = document.getElementById('siteHeader');
+    if (!header) return;
 
-            if (targetElement) {
-                const navHeight = document.querySelector('.nav')?.offsetHeight || 0;
-                const targetPosition = targetElement.offsetTop - navHeight;
-
-                window.scrollTo({
-                    top: targetPosition,
-                    behavior: 'smooth'
-                });
-            }
-        });
-    });
+    const update = () => header.classList.toggle('is-stuck', window.scrollY > 12);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
 }
 
-/**
- * Uses the Intersection Observer API to fade in sections as they enter the viewport.
- * This is a performant way to handle scroll-based animations.
- */
-function initScrollAnimations() {
-    const animatedSections = document.querySelectorAll('.work-section, .about-section, .contact-section, .experience-section');
-    if (animatedSections.length === 0) return;
+/* ------------------------------------------------------------------ *
+ * Highlight the section currently being read
+ * ------------------------------------------------------------------ */
+function initActiveSection() {
+    const nav = document.getElementById('primaryNav');
+    if (!nav || !('IntersectionObserver' in window)) return;
 
-    const observerOptions = {
-        threshold: 0.1, // Trigger when 10% of the element is visible.
-        rootMargin: '0px 0px -50px 0px'
-    };
+    const links = Array.from(nav.querySelectorAll('a[href^="#"]'));
+    const sections = links
+        .map((link) => document.querySelector(link.getAttribute('href')))
+        .filter(Boolean);
+    if (sections.length === 0) return;
 
-    const observer = new IntersectionObserver((entries, obs) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('is-visible');
-                obs.unobserve(entry.target); // Stop observing once animated.
-            }
-        });
-    }, observerOptions);
+    const byId = new Map(links.map((link) => [link.getAttribute('href'), link]));
+    let current = null;
 
-    animatedSections.forEach(section => {
-        section.classList.add('fade-in-section'); // Add initial state via CSS
-        observer.observe(section);
-    });
-}
-/**
- * Adds a subtle 3D tilt effect to portfolio cards on mouse movement.
- * This effect is disabled on touch devices for better performance.
- */
-function initCardInteractions() {
-    // A simple way to check for touch support.
-    if ('ontouchstart' in window) return;
+    const observer = new IntersectionObserver(
+        (entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                const id = `#${entry.target.id}`;
+                if (id === current) return;
+                current = id;
+                links.forEach((link) => link.classList.remove('is-active'));
+                const active = byId.get(id);
+                if (active) active.classList.add('is-active');
+            });
+        },
+        { rootMargin: '-45% 0px -50% 0px', threshold: 0 }
+    );
 
-    document.querySelectorAll('.portfolio-card').forEach(card => {
-        card.addEventListener('mousemove', (e) => {
-            const rect = card.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-            const { width, height } = rect;
-            const rotateX = (y - height / 2) / (height / 2) * -7; // Max rotation of 7 degrees.
-            const rotateY = (x - width / 2) / (width / 2) * 7;    // Max rotation of 7 degrees.
-
-            card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.05)`;
-        });
-
-        card.addEventListener('mouseleave', () => {
-            card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale(1)';
-        });
-    });
+    sections.forEach((section) => observer.observe(section));
 }
 
-/**
- * Renders all icons on the page using the Lucide Icons library.
- */
-function initLucideIcons() {
-    if (typeof lucide !== 'undefined') {
-        lucide.createIcons();
+/* ------------------------------------------------------------------ *
+ * Progressive reveal (skipped when the user prefers reduced motion)
+ * ------------------------------------------------------------------ */
+function initReveal() {
+    const items = document.querySelectorAll('.reveal');
+    if (items.length === 0) return;
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || !('IntersectionObserver' in window)) {
+        items.forEach((item) => item.classList.add('is-visible'));
+        return;
     }
+
+    const observer = new IntersectionObserver(
+        (entries, obs) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                entry.target.classList.add('is-visible');
+                obs.unobserve(entry.target);
+            });
+        },
+        { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }
+    );
+
+    items.forEach((item) => observer.observe(item));
 }
 
-/**
- * Creates and manages hover-to-preview tooltips for elements with the 'hover-preview' class.
- */
-function initHoverPreviews() {
-    const previewElements = document.querySelectorAll(".hover-preview");
-    if (previewElements.length === 0) return;
+/* ------------------------------------------------------------------ *
+ * Hero background: faint drifting chessboard, dependency-free WebGL.
+ * Decorative only: no interaction, no layout work, static frame when
+ * the user prefers reduced motion, halted when off-screen or hidden.
+ * ------------------------------------------------------------------ */
+function initGridBackground() {
+    const canvas = document.querySelector('.hero__grid-canvas');
+    if (!canvas) return;
 
-    // Create a single tooltip element to be reused.
-    const tooltip = document.createElement("div");
-    tooltip.classList.add("preview-box");
-    document.body.appendChild(tooltip);
-
-    previewElements.forEach(el => {
-        el.addEventListener("mouseenter", () => {
-            const title = el.dataset.title || "";
-            const desc = el.dataset.desc || "";
-            if (!title && !desc) return;
-
-            tooltip.innerHTML = `
-                ${title ? `<strong>${title}</strong>` : ""}
-                ${desc ? `<p>${desc}</p>` : ""}
-            `;
-            tooltip.style.opacity = "1";
-            tooltip.style.visibility = "visible";
-        });
-
-        el.addEventListener("mousemove", e => {
-            // Position the tooltip near the cursor, avoiding screen edges.
-            const offsetX = 15;
-            const offsetY = 15;
-            const { clientX, clientY } = e;
-            const { innerWidth, innerHeight } = window;
-            const { offsetWidth, offsetHeight } = tooltip;
-            
-            let top = clientY + offsetY;
-            let left = clientX + offsetX;
-
-            if (left + offsetWidth > innerWidth) {
-                left = clientX - offsetWidth - offsetX;
-            }
-            if (top + offsetHeight > innerHeight) {
-                top = clientY - offsetHeight - offsetY;
-            }
-
-            tooltip.style.left = `${left}px`;
-            tooltip.style.top = `${top}px`;
-        });
-
-        el.addEventListener("mouseleave", () => {
-            tooltip.style.opacity = "0";
-            tooltip.style.visibility = "hidden";
-        });
+    const gl = canvas.getContext('webgl', {
+        alpha: false,
+        antialias: false,
+        powerPreference: 'low-power',
     });
-}
+    if (!gl) return;
 
-/**
- * Automatically cycles through images in the "About" section carousel.
- */
-function initPhotoCarousel() {
-    const images = document.querySelectorAll('.carousel-image');
-    if (images.length <= 1) return;
+    const vertexSrc = `
+        attribute vec2 a_pos;
+        void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }
+    `;
 
-    let currentIndex = 0;
-    setInterval(() => {
-        const nextIndex = (currentIndex + 1) % images.length;
-        images[currentIndex].classList.remove('active');
-        images[nextIndex].classList.add('active');
-        currentIndex = nextIndex;
-    }, 3500); // Change image every 3.5 seconds.
-}
+    // Checkerboard with two faint tones, hairline seams, a slow diagonal
+    // drift and a soft light sweep. All contrast stays under ~4% so the
+    // type keeps its editorial authority.
+    const fragmentSrc = `
+        precision mediump float;
+        uniform vec2 u_res;
+        uniform float u_time;
 
-/**
- * Changes the navigation bar's background style on scroll for a modern, glassy effect.
- * Uses a flag to prevent unnecessary style changes on every scroll event.
- */
-function handleNavScroll() {
-    const nav = document.querySelector('.nav');
-    if (!nav) return;
+        void main() {
+            vec2 px = gl_FragCoord.xy;
 
-    let isScrolled = false;
-    window.addEventListener('scroll', () => {
-        if (window.scrollY > 50) {
-            if (!isScrolled) {
-                nav.classList.add('scrolled');
-                isScrolled = true;
-            }
-        } else {
-            if (isScrolled) {
-                nav.classList.remove('scrolled');
-                isScrolled = false;
-            }
+            // Cell size scales gently with the viewport.
+            float cell = max(72.0, min(u_res.x, u_res.y) * 0.11);
+
+            // Very slow diagonal drift (one cell every ~48s).
+            vec2 drift = vec2(u_time * 2.1, u_time * 1.4);
+            vec2 cellId = floor((px + drift) / cell);
+            float checker = mod(cellId.x + cellId.y, 2.0);
+
+            vec3 paper = vec3(0.961, 0.961, 0.953);  // #F5F5F3
+            vec3 toneA = vec3(0.945, 0.945, 0.937);
+            vec3 toneB = vec3(0.976, 0.976, 0.969);
+            vec3 color = mix(toneA, toneB, checker);
+
+            // Hairline seams between squares.
+            vec2 inCell = fract((px + drift) / cell);
+            float seam = 1.0 - smoothstep(0.0, 1.5, min(inCell.x, inCell.y) * cell);
+            color = mix(color, paper, seam * 0.5);
+
+            // Soft diagonal light sweep, one pass every ~14s.
+            float sweep = sin((px.x + px.y) * 0.0016 - u_time * 0.45);
+            color += sweep * 0.006;
+
+            // Fade the board out toward the edges so it never competes
+            // with the headline or the portrait.
+            vec2 uv = gl_FragCoord.xy / u_res;
+            float edge = smoothstep(0.0, 0.42, uv.x) * smoothstep(1.0, 0.62, uv.x)
+                       * smoothstep(0.0, 0.38, uv.y) * smoothstep(1.0, 0.7, uv.y);
+            color = mix(paper, color, 0.35 + 0.65 * edge);
+
+            gl_FragColor = vec4(color, 1.0);
         }
-    }, { passive: true }); // Use passive listener for better scroll performance.
+    `;
+
+    function compile(type, src) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, src);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+            gl.deleteShader(shader);
+            return null;
+        }
+        return shader;
+    }
+
+    const vs = compile(gl.VERTEX_SHADER, vertexSrc);
+    const fs = compile(gl.FRAGMENT_SHADER, fragmentSrc);
+    if (!vs || !fs) return;
+
+    const program = gl.createProgram();
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+    gl.useProgram(program);
+
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(
+        gl.ARRAY_BUFFER,
+        new Float32Array([-1, -1, 3, -1, -1, 3]),
+        gl.STATIC_DRAW
+    );
+    const pos = gl.getAttribLocation(program, 'a_pos');
+    gl.enableVertexAttribArray(pos);
+    gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+
+    const uRes = gl.getUniformLocation(program, 'u_res');
+    const uTime = gl.getUniformLocation(program, 'u_time');
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let frame = 0;
+    let running = false;
+    let start = 0;
+
+    function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const width = Math.round(canvas.clientWidth * dpr);
+        const height = Math.round(canvas.clientHeight * dpr);
+        if (width === canvas.width && height === canvas.height) return;
+        canvas.width = width;
+        canvas.height = height;
+        gl.viewport(0, 0, width, height);
+    }
+
+    function draw(time) {
+        resize();
+        gl.uniform2f(uRes, canvas.width, canvas.height);
+        gl.uniform1f(uTime, (time - start) / 1000);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    function loop(time) {
+        draw(time);
+        frame = requestAnimationFrame(loop);
+    }
+
+    function play() {
+        if (running || reduceMotion.matches) return;
+        running = true;
+        start = performance.now() - (performance.now() - start);
+        frame = requestAnimationFrame(loop);
+    }
+
+    function pause() {
+        running = false;
+        cancelAnimationFrame(frame);
+    }
+
+    function sync() {
+        if (reduceMotion.matches || document.hidden || !visible) {
+            pause();
+            draw(performance.now()); // keep a single static frame
+        } else {
+            play();
+        }
+    }
+
+    let visible = true;
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(
+            (entries) => {
+                visible = entries[0].isIntersecting;
+                sync();
+            },
+            { threshold: 0 }
+        ).observe(canvas);
+    }
+
+    document.addEventListener('visibilitychange', sync);
+    if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', sync);
+    window.addEventListener('resize', () => draw(performance.now()), { passive: true });
+
+    draw(performance.now());
+    canvas.classList.add('is-ready');
+    sync();
 }
 
-
-// ===================================================================================
-// III. BACKEND API INTERACTION FUNCTIONS
-// ===================================================================================
-
-/**
- * Fetches creative works from the backend API and populates them on the /creatives page.
- */
-function loadCreativeWorks() {
-    const creativeListContainer = document.getElementById('creative-list');
-    if (!creativeListContainer) return; // Only run if the container exists.
+/* ------------------------------------------------------------------ *
+ * Writing archive (populated from /api/creatives when records exist)
+ * ------------------------------------------------------------------ */
+function initArchive() {
+    const list = document.getElementById('archiveList');
+    const block = document.getElementById('archiveBlock');
+    if (!list || !block) return;
 
     fetch('/api/creatives')
-        .then(response => {
-            if (!response.ok) throw new Error(`Network response was not ok: ${response.statusText}`);
-            return response.json();
+        .then((response) => (response.ok ? response.json() : []))
+        .then((works) => {
+            if (!Array.isArray(works) || works.length === 0) return;
+
+            works.forEach((work) => {
+                const item = document.createElement('li');
+                const anchor = document.createElement('a');
+                anchor.href = work.url;
+                anchor.target = '_blank';
+                anchor.rel = 'noopener noreferrer';
+                anchor.textContent = work.title || 'Untitled';
+                item.appendChild(anchor);
+                list.appendChild(item);
+            });
+
+            block.hidden = false;
         })
-        .then(works => {
-            creativeListContainer.innerHTML = ''; // Clear the "Loading..." message.
-            if (works.length === 0) {
-                creativeListContainer.innerHTML = '<p class="empty-list-message">No creative works have been published yet.</p>';
+        .catch(() => {
+            /* Archive is optional - fail silently. */
+        });
+}
+
+/* ------------------------------------------------------------------ *
+ * Standalone archive page (/creatives)
+ * ------------------------------------------------------------------ */
+function initCreativeList() {
+    const list = document.getElementById('creative-list');
+    if (!list || document.getElementById('archiveBlock')) return;
+
+    fetch('/api/creatives')
+        .then((response) => (response.ok ? response.json() : []))
+        .then((works) => {
+            list.innerHTML = '';
+
+            if (!Array.isArray(works) || works.length === 0) {
+                list.innerHTML =
+                    '<li><p class="empty-list-message">Nothing archived yet. ' +
+                    'New work is published on Ryndeer.</p></li>';
                 return;
             }
-            works.forEach(work => {
-                const linkElement = document.createElement('a');
-                linkElement.href = work.url;
-                linkElement.target = '_blank';
-                linkElement.rel = 'noopener noreferrer';
-                linkElement.className = 'creative-list-item';
-                linkElement.textContent = work.title;
-                creativeListContainer.appendChild(linkElement);
+
+            works.forEach((work) => {
+                const item = document.createElement('li');
+                const anchor = document.createElement('a');
+                anchor.href = work.url;
+                anchor.target = '_blank';
+                anchor.rel = 'noopener noreferrer';
+                anchor.innerHTML =
+                    `<span>${escapeHtml(work.title || 'Untitled')}</span>` +
+                    '<span class="meta">Read ↗</span>';
+                item.appendChild(anchor);
+                list.appendChild(item);
             });
         })
-        .catch(error => {
-            console.error('Error fetching creative works:', error);
-            creativeListContainer.innerHTML = '<p class="empty-list-message error">Could not load creative works. Please try again later.</p>';
+        .catch(() => {
+            list.innerHTML =
+                '<li><p class="empty-list-message">The archive could not be loaded right now.</p></li>';
         });
 }
 
-/**
- * Sends a POST request to the backend to log a new page visit.
- * This runs silently in the background on every page load.
- */
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+    }[char]));
+}
+
+/* ------------------------------------------------------------------ *
+ * Visit logging - best effort, never noisy
+ * ------------------------------------------------------------------ */
 function trackPageVisit() {
-    fetch('/api/track-visit', { method: 'POST' })
-        .then(response => {
-            if (!response.ok) throw new Error('Failed to track visit.');
-            return response.json();
-        })
-        .then(data => {
-            if (data.status === 'success') {
-                console.log('Page visit tracked successfully.');
-            }
-        })
-        .catch(error => {
-            console.error('Error tracking page visit:', error);
-        });
+    try {
+        fetch('/api/track-visit', { method: 'POST' }).catch(() => {});
+    } catch (error) {
+        /* Ignore: analytics must never affect the page. */
+    }
 }
 
-/**
- * Manages the community pop-up modal.
- * Shows the modal on first visit and uses sessionStorage to prevent repeats.
- */
-function initCommunityModal() {
-    const modalOverlay = document.getElementById('communityModal');
-    // Only run this code if the modal exists on the current page.
-    if (!modalOverlay) return;
-
-    const closeModalButton = modalOverlay.querySelector('.modal-close-button');
-
-    const openModal = () => {
-        modalOverlay.classList.remove('is-hidden');
-        // Prevent body from scrolling while modal is open
-        document.body.style.overflow = 'hidden';
-    };
-
-    const closeModal = () => {
-        modalOverlay.classList.add('is-hidden');
-        // Restore body scrolling
-        document.body.style.overflow = 'auto';
-    };
-
-    // --- Modal Logic ---
-
-    // Check sessionStorage to see if the modal has already been shown in this session.
-    const hasModalBeenShown = sessionStorage.getItem('techiepediaModalShown');
-
-    if (!hasModalBeenShown) {
-        // If it hasn't been shown, wait 3 seconds then show it.
-        setTimeout(() => {
-            openModal();
-            // Set a flag in sessionStorage so it doesn't show again.
-            sessionStorage.setItem('techiepediaModalShown', 'true');
-        }, 5000); // 5-second delay
-    }
-
-    // --- Event Listeners ---
-
-    // Close modal when the close button is clicked.
-    closeModalButton.addEventListener('click', closeModal);
-
-    // Close modal when the user clicks on the dark overlay.
-    modalOverlay.addEventListener('click', (event) => {
-        // We check if the click was on the overlay itself, not on the content box.
-        if (event.target === modalOverlay) {
-            closeModal();
-        }
-    });
-
-    // Close modal when the "Escape" key is pressed.
-    document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !modalOverlay.classList.contains('is-hidden')) {
-            closeModal();
-        }
-    });
+function setYear() {
+    const el = document.getElementById('year');
+    if (el) el.textContent = String(new Date().getFullYear());
 }

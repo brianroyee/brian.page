@@ -4,84 +4,76 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Brian Roy Mathew - Creatives</title>
-    <meta name="description" content="A collection of writings, blogs, and creative projects by Brian Roy Mathew.">
 
-    <!-- Open Graph / Facebook / WhatsApp -->
+    <title>Archive - {{ profile.name }}</title>
+    <meta name="description"
+        content="An archive of writing, research and creative work by {{ profile.name }}.">
+    <link rel="canonical" href="{{ request.base_url }}">
+
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ request.base_url }}">
-    <meta property="og:title" content="Brian Roy Mathew - Creatives">
-    <meta property="og:description"
-        content="A collection of writings, blogs, and creative projects by Brian Roy Mathew.">
-    <meta property="og:image" content="{{ url_for('static', filename='media/photo1.jpg', _external=True) }}">
+    <meta property="og:title" content="Archive - {{ profile.name }}">
+    <meta property="og:description" content="Writing, research and creative work.">
+    <meta property="og:image" content="{{ url_for('static', filename='media/portrait.jpg', _external=True) }}">
+    <meta name="twitter:card" content="summary_large_image">
 
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="{{ request.base_url }}">
-    <meta property="twitter:title" content="Brian Roy Mathew - Creatives">
-    <meta property="twitter:description"
-        content="A collection of writings, blogs, and creative projects by Brian Roy Mathew.">
-    <meta property="twitter:image" content="{{ url_for('static', filename='media/photo1.jpg', _external=True) }}">
+    <meta name="theme-color" content="#F5F5F3">
 
-    <!-- External Libraries & Fonts -->
-    <script src="https://unpkg.com/lucide@latest" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Inter:wght@400;500;600&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
         rel="stylesheet">
 
-    <!-- Stylesheet -->
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 </head>
 
 <body>
-    <!-- Preloader -->
-    <div class="preloader">
-        <div class="preloader-content">
-            <div class="preloader-logo">Creatives</div>
-            <div class="loading-bar">
-                <div class="loading-progress"></div>
-            </div>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header is-stuck">
+        <div class="container site-header__inner">
+            <a class="brand" href="{{ url_for('index') }}">{{ profile.name }}</a>
+            <nav class="nav" aria-label="Primary">
+                <a href="{{ url_for('index') }}#writing">Writing</a>
+                <a href="{{ url_for('index') }}#initiatives">Initiatives</a>
+                <a href="{{ url_for('index') }}#contact">Contact</a>
+            </nav>
         </div>
-    </div>
+    </header>
 
-    <!-- Simplified Navigation -->
-    <nav class="nav">
-        <div class="nav-container">
-            <div class="nav-brand">
-                Brian Roy Mathew
+    <main id="main">
+        <section class="page-head">
+            <div class="container">
+                <p class="eyebrow">Archive</p>
+                <h1>Writing &amp; work</h1>
+                <p>
+                    A running record of published pieces and projects. New long-form
+                    journalism appears on <a href="{{ profile.ryndeer }}" target="_blank"
+                        rel="noopener noreferrer">Ryndeer</a>.
+                </p>
             </div>
-            <div class="nav-home-link">
-                <!-- Link back to the homepage -->
-                <a href="{{ url_for('index') }}" class="contact-icon" title="Home">
-                    <i data-lucide="home"></i>
-                </a>
+        </section>
+
+        <section class="section section--paper">
+            <div class="container">
+                <ul class="creative-list" id="creative-list">
+                    <li>
+                        <p class="empty-list-message">Loading archive…</p>
+                    </li>
+                </ul>
             </div>
-        </div>
-    </nav>
+        </section>
+    </main>
 
-    <!-- Creatives Section -->
-    <section class="creatives-section">
-        <div class="container">
-            <h2 class="section-title">Creatives</h2>
-
-            <!-- This div is the target for our JavaScript. It will be filled with data from the API. -->
-            <div class="creative-list" id="creative-list">
-                <p style="text-align: center; color: #6B7280;">Loading creative works...</p>
-            </div>
-
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="container">
-            <p class="footer-text">© Brian Roy Mathew</p>
+    <footer class="site-footer">
+        <div class="container site-footer__inner">
+            <span>© <span id="year">2026</span> {{ profile.name }}</span>
+            <span>{{ footer_note }}</span>
+            <span><a href="{{ url_for('index') }}">Home</a></span>
         </div>
     </footer>
 
-    <!-- Main Script -->
     <script src="{{ url_for('static', filename='script.js') }}" defer></script>
 </body>
 

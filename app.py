@@ -3,16 +3,48 @@ from config import Config
 from models import db, CreativeWork, Visitor
 from admin import init_admin
 
+from content import (
+    PROFILE,
+    BIOGRAPHY,
+    EDUCATION,
+    INTERESTS,
+    EXPERIENCE,
+    EXPERIENCE_GROUPS,
+    ARTICLES,
+    WRITING_CATEGORIES,
+    INITIATIVES,
+    SESSIONS,
+    PROJECTS,
+    FOOTER_NOTE,
+)
+
 app = Flask(__name__)
 app.config.from_object(Config)
 db.init_app(app)
 init_admin(app)
+
+# Everything the public templates render comes from content.py.
+SITE_CONTEXT = {
+    "profile": PROFILE,
+    "biography": BIOGRAPHY,
+    "education": EDUCATION,
+    "interests": INTERESTS,
+    "experience": EXPERIENCE,
+    "experience_groups": EXPERIENCE_GROUPS,
+    "articles": ARTICLES,
+    "writing_categories": WRITING_CATEGORIES,
+    "initiatives": INITIATIVES,
+    "sessions": SESSIONS,
+    "projects": PROJECTS,
+    "footer_note": FOOTER_NOTE,
+}
 
 
 @app.route('/api/creatives')
 def get_creatives():
     works = CreativeWork.query.filter_by(is_published=True).order_by(CreativeWork.date_created.desc()).all()
     return jsonify([{'title': work.title, 'url': work.url} for work in works])
+
 
 @app.route('/api/track-visit', methods=['POST'])
 def track_visit():
@@ -26,13 +58,16 @@ def track_visit():
         app.logger.error(f"Error tracking visit: {e}")
         return jsonify({'status': 'error'}), 500
 
+
 @app.route('/')
 def index():
-    return render_template('index.html')
+    return render_template('index.html', **SITE_CONTEXT)
+
 
 @app.route('/creatives')
 def creatives():
-    return render_template('creative.html')
+    return render_template('creative.html', **SITE_CONTEXT)
+
 
 if __name__ == '__main__':
     app.run(debug=True)
