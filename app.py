@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from flask import Flask, render_template, jsonify, request
 from config import Config
 from models import db, CreativeWork, Visitor
@@ -57,6 +59,39 @@ def track_visit():
         db.session.rollback()  # Rollback on error to prevent broken sessions
         app.logger.error(f"Error tracking visit: {e}")
         return jsonify({'status': 'error'}), 500
+
+
+SITE_URL = 'https://brian-page.vercel.app'
+
+
+@app.route('/robots.txt')
+def robots_txt():
+    body = 'User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n' % SITE_URL
+    return app.response_class(body, mimetype='text/plain')
+
+
+@app.route('/sitemap.xml')
+def sitemap_xml():
+    pages = [
+        ('/', '1.0', 'daily'),
+        ('/creatives', '0.5', 'monthly'),
+    ]
+    urls = '\n'.join(
+        '  <url>\n'
+        '    <loc>%s%s</loc>\n'
+        '    <lastmod>%s</lastmod>\n'
+        '    <changefreq>%s</changefreq>\n'
+        '    <priority>%s</priority>\n'
+        '  </url>' % (SITE_URL, path, datetime.utcnow().date().isoformat(), freq, prio)
+        for path, prio, freq in pages
+    )
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        '%s\n'
+        '</urlset>\n' % urls
+    )
+    return app.response_class(body, mimetype='application/xml')
 
 
 @app.route('/')
