@@ -29,7 +29,7 @@
     --ink-2: #151515;
     --paper: #FFFFFF;
     --paper-2: #F5F5F3;
-    --grey: #777777;
+    --grey: #6B6B6B;
     --line: #D8D8D8;
     --graphite: #303030;
 
@@ -41,6 +41,10 @@
     --header-h: 72px;
     --section-y: clamp(72px, 9vw, 132px);
     --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+    /* Tracked-out label type: 11px reads fine on desktop but is too small
+       for a phone, so mobile gets 12.5px (see min-width: 768px override). */
+    --label-size: 12.5px;
 }
 
 *,
@@ -133,7 +137,7 @@ h4 {
 
 .eyebrow {
     font-family: var(--font-sans);
-    font-size: 11px;
+    font-size: var(--label-size);
     font-weight: 500;
     letter-spacing: 0.22em;
     text-transform: uppercase;
@@ -161,7 +165,7 @@ h4 {
 }
 
 .mono-meta {
-    font-size: 11px;
+    font-size: var(--label-size);
     font-weight: 500;
     letter-spacing: 0.18em;
     text-transform: uppercase;
@@ -197,7 +201,7 @@ h4 {
 
 .section-index {
     font-family: var(--font-sans);
-    font-size: 11px;
+    font-size: var(--label-size);
     font-weight: 500;
     letter-spacing: 0.2em;
     color: var(--grey);
@@ -305,7 +309,7 @@ h4 {
     display: inline-block;
     padding: 5px 11px;
     border: 1px solid var(--line);
-    font-size: 11px;
+    font-size: var(--label-size);
     font-weight: 500;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -324,7 +328,7 @@ h4 {
     display: inline-flex;
     align-items: center;
     gap: 0.5em;
-    font-size: 11px;
+    font-size: var(--label-size);
     font-weight: 500;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -376,6 +380,10 @@ h4 {
 .brand {
     position: relative;
     z-index: 115;
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 4px 0;
     font-family: var(--font-sans);
     font-size: 13px;
     font-weight: 600;
@@ -445,8 +453,11 @@ h4 {
 .nav-toggle {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
     gap: 10px;
-    font-size: 11px;
+    font-size: var(--label-size);
     font-weight: 500;
     letter-spacing: 0.18em;
     text-transform: uppercase;
@@ -590,7 +601,7 @@ h4 {
     justify-content: space-between;
     gap: 16px;
     margin-top: 12px;
-    font-size: 11px;
+    font-size: var(--label-size);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--grey);
@@ -610,7 +621,7 @@ h4 {
     display: inline-flex;
     align-items: center;
     gap: 12px;
-    font-size: 11px;
+    font-size: var(--label-size);
     letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--grey);
@@ -652,7 +663,7 @@ h4 {
 }
 
 .about__index {
-    font-size: 11px;
+    font-size: var(--label-size);
     font-weight: 500;
     letter-spacing: 0.2em;
     color: var(--grey);
@@ -675,7 +686,7 @@ h4 {
 
 .about__caption {
     margin-top: 12px;
-    font-size: 11px;
+    font-size: var(--label-size);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--grey);
@@ -696,7 +707,7 @@ h4 {
 }
 
 .facts dt {
-    font-size: 11px;
+    font-size: var(--label-size);
     font-weight: 500;
     letter-spacing: 0.18em;
     text-transform: uppercase;
@@ -729,7 +740,7 @@ h4 {
 }
 
 .interest__number {
-    font-size: 11px;
+    font-size: var(--label-size);
     font-weight: 500;
     letter-spacing: 0.18em;
     color: var(--grey);
@@ -750,7 +761,7 @@ h4 {
 }
 
 .interest__keywords {
-    font-size: 11px;
+    font-size: var(--label-size);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--grey);
@@ -796,7 +807,7 @@ h4 {
 }
 
 .exp-group__count {
-    font-size: 11px;
+    font-size: var(--label-size);
     letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--grey);
@@ -875,7 +886,7 @@ h4 {
     gap: 8px;
     list-style: none;
     cursor: pointer;
-    font-size: 11px;
+    font-size: var(--label-size);
     font-weight: 500;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -938,7 +949,7 @@ h4 {
 }
 
 .education__label {
-    font-size: 11px;
+    font-size: var(--label-size);
     font-weight: 500;
     letter-spacing: 0.18em;
     text-transform: uppercase;
@@ -980,7 +991,7 @@ h4 {
 }
 
 .category-index li {
-    font-size: 11px;
+    font-size: var(--label-size);
     font-weight: 500;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -1010,7 +1021,7 @@ h4 {
 }
 
 .article__meta {
-    font-size: 11px;
+    font-size: var(--label-size);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--grey);
@@ -1029,7 +1040,7 @@ h4 {
 }
 
 .article__cta {
-    font-size: 11px;
+    font-size: var(--label-size);
     letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--ink);
@@ -1066,7 +1077,7 @@ h4 {
 
 .archive-block h3 {
     font-family: var(--font-sans);
-    font-size: 11px;
+    font-size: var(--label-size);
     font-weight: 600;
     letter-spacing: 0.18em;
     text-transform: uppercase;
@@ -1203,7 +1214,7 @@ h4 {
 }
 
 .project__index {
-    font-size: 11px;
+    font-size: var(--label-size);
     font-weight: 500;
     letter-spacing: 0.18em;
     color: var(--grey);
@@ -1227,7 +1238,7 @@ h4 {
     display: flex;
     align-items: center;
     gap: 18px;
-    font-size: 11px;
+    font-size: var(--label-size);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--grey);
@@ -1347,6 +1358,7 @@ h4 {
 }
 
 .contact__direct a {
+    position: relative;
     font-family: var(--font-display);
     font-size: clamp(18px, 1.8vw, 22px);
     color: var(--paper);
@@ -1355,6 +1367,14 @@ h4 {
     padding-bottom: 3px;
     transition: border-color 0.2s var(--ease);
     word-break: break-word;
+}
+
+/* Invisible tap-area extension: keeps the underline where it is while
+   making the link comfortable to hit on touch (WCAG 2.5.8). */
+.contact__direct a::after {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
 }
 
 .contact__direct a:hover {
@@ -1377,15 +1397,23 @@ h4 {
     align-items: center;
     justify-content: space-between;
     gap: 16px 32px;
-    font-size: 11.5px;
+    font-size: var(--label-size);
     letter-spacing: 0.14em;
     text-transform: uppercase;
 }
 
 .site-footer a {
+    position: relative;
     color: rgba(245, 245, 243, 0.78);
     text-decoration: none;
     border-bottom: 1px solid transparent;
+}
+
+/* Invisible tap-area extension (footer links render at ~14px tall). */
+.site-footer a::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
 }
 
 .site-footer a:hover {
@@ -1439,7 +1467,7 @@ h4 {
 
 .creative-list .meta {
     font-family: var(--font-sans);
-    font-size: 11px;
+    font-size: var(--label-size);
     letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--grey);
@@ -1483,7 +1511,7 @@ h4 {
 
 .login-card label {
     display: block;
-    font-size: 11px;
+    font-size: var(--label-size);
     font-weight: 500;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -1722,6 +1750,9 @@ h4 {
  * ------------------------------------------------------------------ */
 /* Tablet: inline navigation */
 @media (min-width: 768px) {
+    :root {
+        --label-size: 11px;
+    }
     .nav {
         display: flex;
         position: static;

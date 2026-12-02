@@ -44,8 +44,18 @@ SITE_CONTEXT = {
 
 @app.route('/api/creatives')
 def get_creatives():
-    works = CreativeWork.query.filter_by(is_published=True).order_by(CreativeWork.date_created.desc()).all()
-    return jsonify([{'title': work.title, 'url': work.url} for work in works])
+    # Optional read-only feed. If the database is unavailable (e.g. missing
+    # DATABASE_URL on Vercel) degrade to an empty list instead of a 500.
+    try:
+        works = CreativeWork.query.filter_by(is_published=True).order_by(CreativeWork.date_created.desc()).all()
+        return jsonify([{'title': work.title, 'url': work.url} for work in works])
+    except Exception as e:
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        app.logger.error(f"Error loading creatives: {e}")
+        return jsonify([])
 
 
 @app.route('/api/track-visit', methods=['POST'])
@@ -56,9 +66,14 @@ def track_visit():
         db.session.commit()
         return jsonify({'status': 'success'}), 201
     except Exception as e:
-        db.session.rollback()  # Rollback on error to prevent broken sessions
+        try:
+            db.session.rollback()  # Rollback on error to prevent broken sessions
+        except Exception:
+            pass
         app.logger.error(f"Error tracking visit: {e}")
-        return jsonify({'status': 'error'}), 500
+        # Analytics are optional: never surface a failed request for a
+        # page view when the database is not reachable.
+        return jsonify({'status': 'unavailable'}), 200
 
 
 SITE_URL = 'https://brian-page.vercel.app'
