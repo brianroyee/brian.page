@@ -472,6 +472,9 @@ SESSIONS = [
             "awareness of common threats for students and community members."
         ),
         "image": "session-digital-security.jpg",
+        "width": 1280,
+        "height": 963,
+        "webp_widths": [480, 768, 1280],
         "alt": "Brian Roy Mathew leading a digital security awareness session",
         "period": "",
     },
@@ -483,6 +486,9 @@ SESSIONS = [
             "young people in their communities."
         ),
         "image": "session-social-awareness.jpg",
+        "width": 916,
+        "height": 1600,
+        "webp_widths": [480, 768, 916],
         "alt": "Brian Roy Mathew at a social awareness session",
         "period": "",
     },

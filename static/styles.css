@@ -60,6 +60,10 @@
 
 html {
     scroll-behavior: smooth;
+    /* Keep focused/anchored content clear of the fixed header (WCAG 2.4.11). */
+    scroll-padding-top: var(--header-h);
+    /* Removes the 300ms tap delay on touch devices. */
+    touch-action: manipulation;
     -webkit-text-size-adjust: 100%;
 }
 
@@ -78,6 +82,11 @@ img {
     display: block;
     max-width: 100%;
     height: auto;
+}
+
+/* <picture> should not affect layout; the img inside drives the box. */
+picture {
+    display: contents;
 }
 
 a {

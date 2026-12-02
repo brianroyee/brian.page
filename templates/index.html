@@ -40,7 +40,10 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 
     <!-- Hero portrait is the LCP element -->
-    <link rel="preload" as="image" href="{{ url_for('static', filename='media/portrait.jpg') }}">
+    <link rel="preload" as="image" type="image/webp"
+        href="{{ url_for('static', filename='media/portrait-640.webp') }}"
+        imagesrcset="{{ url_for('static', filename='media/portrait-320.webp') }} 320w, {{ url_for('static', filename='media/portrait-480.webp') }} 480w, {{ url_for('static', filename='media/portrait-640.webp') }} 640w, {{ url_for('static', filename='media/portrait-960.webp') }} 960w"
+        imagesizes="(max-width: 900px) min(420px, calc(100vw - 40px)), (max-width: 1080px) calc(100vw - 10vw), 480px">
 
     <script type="application/ld+json">
     {
@@ -122,9 +125,14 @@
                     </div>
 
                     <figure class="hero__portrait">
-                        <img src="{{ url_for('static', filename='media/portrait.jpg') }}"
-                            alt="Portrait of {{ profile.name }}" width="960" height="1280"
-                            fetchpriority="high">
+                        <picture>
+                            <source type="image/webp"
+                                srcset="{{ url_for('static', filename='media/portrait-320.webp') }} 320w, {{ url_for('static', filename='media/portrait-480.webp') }} 480w, {{ url_for('static', filename='media/portrait-640.webp') }} 640w, {{ url_for('static', filename='media/portrait-960.webp') }} 960w"
+                                sizes="(max-width: 900px) min(420px, calc(100vw - 40px)), (max-width: 1080px) calc(100vw - 10vw), 480px">
+                            <img src="{{ url_for('static', filename='media/portrait.jpg') }}"
+                                alt="Portrait of {{ profile.name }}" width="960" height="1280"
+                                fetchpriority="high" decoding="async">
+                        </picture>
                         <figcaption class="hero__caption">
                             <span>{{ profile.name }}</span>
                             <span>2026</span>
@@ -180,9 +188,14 @@
                     </div>
 
                     <figure class="about__portrait reveal">
-                        <img src="{{ url_for('static', filename='media/portrait-speaking.jpg') }}"
-                            alt="{{ profile.name }} speaking at a technical presentation" loading="lazy"
-                            width="960" height="1280">
+                        <picture>
+                            <source type="image/webp"
+                                srcset="{{ url_for('static', filename='media/portrait-speaking-320.webp') }} 320w, {{ url_for('static', filename='media/portrait-speaking-480.webp') }} 480w, {{ url_for('static', filename='media/portrait-speaking-640.webp') }} 640w, {{ url_for('static', filename='media/portrait-speaking-960.webp') }} 960w"
+                                sizes="(max-width: 900px) min(460px, calc(100vw - 40px)), (max-width: 1080px) calc(100vw - 10vw), 360px">
+                            <img src="{{ url_for('static', filename='media/portrait-speaking.jpg') }}"
+                                alt="{{ profile.name }} speaking at a technical presentation" loading="lazy"
+                                decoding="async" width="960" height="1280">
+                        </picture>
                         <figcaption class="about__caption">Presenting - Kalady, Kerala</figcaption>
                     </figure>
 
@@ -432,8 +445,15 @@
                         {% for session in sessions %}
                         <article class="session">
                             <figure class="session__figure">
-                                <img src="{{ url_for('static', filename='media/' ~ session.image) }}"
-                                    alt="{{ session.alt }}" loading="lazy">
+                                {% set stem = session.image[:-4] %}
+                                <picture>
+                                    <source type="image/webp"
+                                        srcset="{% for w in session.webp_widths %}{{ url_for('static', filename='media/' ~ stem ~ '-' ~ w ~ '.webp') }} {{ w }}w{% if not loop.last %}, {% endif %}{% endfor %}"
+                                        sizes="(max-width: 720px) calc(100vw - 40px), (max-width: 1080px) calc(50vw - 48px), 540px">
+                                    <img src="{{ url_for('static', filename='media/' ~ session.image) }}"
+                                        alt="{{ session.alt }}" loading="lazy" decoding="async"
+                                        width="{{ session.width }}" height="{{ session.height }}">
+                                </picture>
                             </figure>
                             <div class="session__body">
                                 <p class="eyebrow">{{ session.topic }}</p>
